@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-11-20 04:56:48",
-  "total": 10,
+  "updated_at": "2026-11-22 10:12:30",
+  "total": 11,
   "skills": [
     {
       "name": "find-skills",
@@ -51,6 +51,16 @@
       "description": "Claude 绘图 / Claude Drawing —— 不借助任何生图模型，由 Claude 用代码一笔一笔「画」出图片（程序化绘画）。内置八十三种画风：中国水墨、水彩、剪纸拼贴、韩国彩铅、日本动漫、编辑风手绘（Riso）、油画厚涂（梵高式流向笔触+颜料浮雕打光）、浮世绘木版画（晕色、木纹、墨线主版、青海波）、像素风（低分辨率+Bayer 抖动+像素字体）、黏土定格（高度图捏出的彩泥+影棚打光）、蓝晒（普鲁士蓝日光晒图，植物剪影透光）、十字绣（Aida 布十字绣+回针绣+缎面绣+法式结）、复古仪器面板（6...",
       "source": "GitHub · cloveric/claude-drawing-skill",
       "hasScripts": false
+    },
+    {
+      "name": "pixel-gif-sticker-pack",
+      "folder": "gif-factory",
+      "scope": "全局技能",
+      "path": "/root/.claude/skills/gif-factory",
+      "version": "",
+      "description": "根据图片或文字制作角色表情包、光栅变画卡、动态海报、动态签名、电影片头、文章封面配色、动态绘本、品牌短片及「vibe 知识大赏」系列知识短视频。按用途选择做法，保留用户已定的画风、素材和要求，导出并检查实际作品。",
+      "source": "本地安装",
+      "hasScripts": true
     },
     {
       "name": "ink-wash-restyle",
