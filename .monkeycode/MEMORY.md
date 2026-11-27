@@ -98,3 +98,12 @@ This file records user instructions, preferences, and teachings for reference in
 - Instructions:
   - 安装/卸载技能后运行 `python3 skills/build_registry.py` 重新生成 `skills/registry.json`，技能页 `/skills/index.html` 会自动读取并展示。
   - 页面入口：`/skills/index.html`（技能登记 + self-check 说明）、`/self-check.html`（自检报告）。
+
+[Project Knowledge Summary]
+- Date: 2026-11-27
+- Context: Discovered by Agent while wiring automatic git sync for the repository
+- Category: Workflow & Collaboration
+- Instructions:
+  - 提交后自动同步由 `.githooks/post-commit` 完成：fetch → `pull --rebase --autostash` → push，日志写入 `.git/auto-sync.log`。
+  - 钩子依赖本地配置 `core.hooksPath=.githooks`；环境重置或换机器后先执行 `sh scripts/install-git-hooks.sh` 恢复。
+  - rebase 冲突时钩子会跳过 push，处理完冲突后执行 `sh scripts/git-sync.sh` 手动完成拉取与推送。
