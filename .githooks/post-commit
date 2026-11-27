@@ -1,0 +1,36 @@
+#!/bin/sh
+set -u
+
+if [ -n "${GIT_AUTO_SYNC_ACTIVE:-}" ]; then
+  exit 0
+fi
+
+branch=$(git symbolic-ref --short -q HEAD) || exit 0
+remote="${GIT_AUTO_SYNC_REMOTE:-origin}"
+
+git remote get-url "$remote" >/dev/null 2>&1 || exit 0
+
+export GIT_AUTO_SYNC_ACTIVE=1
+log="$(git rev-parse --git-dir)/auto-sync.log"
+
+{
+  echo "[$(date '+%Y-%m-%d %H:%M:%S')] start $remote/$branch"
+
+  if ! git fetch --quiet "$remote" "$branch"; then
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] fetch failed, skip"
+    exit 0
+  fi
+
+  if git rev-parse --verify --quiet "refs/remotes/$remote/$branch" >/dev/null; then
+    if ! git pull --rebase --autostash --quiet "$remote" "$branch"; then
+      echo "[$(date '+%Y-%m-%d %H:%M:%S')] pull --rebase failed, resolve conflicts then run scripts/git-sync.sh"
+      exit 0
+    fi
+  fi
+
+  if git push --quiet "$remote" "$branch"; then
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] pushed $branch $(git rev-parse --short HEAD)"
+  else
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] push failed"
+  fi
+} >>"$log" 2>&1
