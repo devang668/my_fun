@@ -107,3 +107,13 @@ This file records user instructions, preferences, and teachings for reference in
   - 提交后自动同步由 `.githooks/post-commit` 完成：fetch → `pull --rebase --autostash` → push，日志写入 `.git/auto-sync.log`。
   - 钩子依赖本地配置 `core.hooksPath=.githooks`；环境重置或换机器后先执行 `sh scripts/install-git-hooks.sh` 恢复。
   - rebase 冲突时钩子会跳过 push，处理完冲突后执行 `sh scripts/git-sync.sh` 手动完成拉取与推送。
+
+[Project Knowledge Summary]
+- Date: 2026-11-27
+- Context: Discovered by Agent while installing ClawHub skills without the openclaw CLI
+- Category: Workflow & Collaboration
+- Instructions:
+  - ClawHub 技能可直接用 HTTP 下载，无需安装 openclaw：`curl -L "https://clawhub.ai/api/v1/download?slug=<slug>&ownerHandle=<owner>[&version=<ver>]" -o x.zip`，解压到 `.opencode/skills/<slug>/`。
+  - 技能元数据查询：`https://clawhub.ai/api/v1/skills/<slug>`；搜索：`https://clawhub.ai/api/v1/search?q=<kw>`。
+  - `shan-shui-inf`、`svg-mcp` 这类非技能项目放在 `arts/`、`tools/`（已 gitignore）；svg-mcp 需要 Python>=3.12 与 uv，当前环境为 Python 3.11 且无 uv。
+  - 绘图类技能依赖 `numpy`、`Pillow`，环境重置后需重新执行 `pip3 install --break-system-packages numpy pillow`。

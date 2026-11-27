@@ -23,6 +23,7 @@ SOURCE_HINTS = {
     "procedural-painting": "GitHub · dogum/procedural-art",
     "procedural-realism": "GitHub · dogum/procedural-art",
     "procedural-terrain-art": "GitHub · dogum/procedural-art",
+    "html-code-painting": "ClawHub · @erich1566/html-code-painting",
 }
 
 
