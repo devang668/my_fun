@@ -117,3 +117,12 @@ This file records user instructions, preferences, and teachings for reference in
   - 技能元数据查询：`https://clawhub.ai/api/v1/skills/<slug>`；搜索：`https://clawhub.ai/api/v1/search?q=<kw>`。
   - `shan-shui-inf`、`svg-mcp` 这类非技能项目放在 `arts/`、`tools/`（已 gitignore）；svg-mcp 需要 Python>=3.12 与 uv，当前环境为 Python 3.11 且无 uv。
   - 绘图类技能依赖 `numpy`、`Pillow`，环境重置后需重新执行 `pip3 install --break-system-packages numpy pillow`。
+
+[Project Knowledge Summary]
+- Date: 2026-11-29
+- Context: Discovered by Agent while setting up the svg-mcp runtime
+- Category: Build Methods
+- Instructions:
+  - uv 已通过 `pip3 install --break-system-packages uv` 全局安装到 `/usr/local/bin/uv`；Python 3.12.16 由 `uv python install 3.12` 提供。
+  - svg-mcp 环境在 `/workspace/tools/svg-mcp/.venv`（Python 3.12），运行：`.venv/bin/svg-mcp --transport streamable-http --host 127.0.0.1 --port 7731`，健康检查 `GET /health`。
+  - Debian 12 的 glib 版本过低，`uv sync --frozen` 会因 pygobject 3.56 构建失败；改用逐个安装依赖 + `uv pip install --no-deps inkex==1.4.1` + `uv pip install --no-deps -e .`，经测试 import 与 MCP initialize 均正常。
