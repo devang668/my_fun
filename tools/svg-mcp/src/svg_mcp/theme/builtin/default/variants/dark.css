@@ -1,0 +1,47 @@
+/* Dark variant: token overrides only — every rule in styles.css is written against tokens,
+ * so inverting the ground and the ink is the whole job. Surfaces stay ordered the same way
+ * (raised is lighter than the canvas here, sunken darker), so the greyscale reading survives.
+ */
+
+:root {
+  --canvas: #14171a;
+
+  --surface: #1d2126;
+  --surface-raised: #262b31;
+  --surface-sunken: #171b1f;
+  --surface-warm: #2c2620;
+  --surface-note: #30301f;
+
+  /* The four callout statuses, re-mixed for a dark ground: the wash darkened until it sits just
+   * above the canvas, the accent LIGHTENED until it separates from the wash. Same four hues, same
+   * card-quiet / edge-loud relationship — inverting the ground would otherwise flip it. */
+  --surface-info: #16222f;
+  --stroke-info: #6ea8e0;
+  --surface-warning: #2c2317;
+  --stroke-warning: #d9a94b;
+  --surface-success: #16261a;
+  --stroke-success: #63b077;
+  --surface-danger: #2c1a1a;
+  --stroke-danger: #e07272;
+
+  --ink: #eceef1;
+  --ink-muted: #98a1ac;
+  --stroke: #5b6672;
+  --stroke-strong: #8b96a3;
+}
+
+/* Charts: the series palette lifted for a dark ground. Same eight hues, same ORDER, raised in
+ * lightness so each still reads against #14171a — a categorical set only works if the reader
+ * can tell two of them apart, and the light-ground values go muddy here. */
+:root {
+  --series-1: #77aadd;
+  --series-2: #ff8899;
+  --series-3: #44bb66;
+  --series-4: #ddcc55;
+  --series-5: #88ddff;
+  --series-6: #dd77aa;
+  --series-7: #cccccc;
+  --series-8: #66ccbb;
+
+  --chart-grid: #2b3138;
+}

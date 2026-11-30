@@ -89,7 +89,7 @@ This file records user instructions, preferences, and teachings for reference in
   - 已安装：claude-drawing、ink-wash-restyle、watercolor-svg、procedural-painting、procedural-realism、procedural-terrain-art。
   - 依赖：`numpy>=1.24`、`Pillow>=10.0`，已用 `pip install --break-system-packages` 装好；缺 CJK 字体时水墨技能会跳过标题与印章。
   - GitHub API 在该环境返回 403，github-download 的 `download.sh` 会因探测分支失败而静默退出；改用 `git clone --depth 1` 下载。
-  - 非技能项目放在 `/workspace/arts/shan-shui-inf`、`/workspace/tools/svg-mcp`，两者已加入 .gitignore。
+  - 非技能项目 `arts/shan-shui-inf`、`tools/svg-mcp` 已纳入版本库（.gitignore 用 `arts/*`+`!arts/shan-shui-inf/`、`tools/*`+`!tools/svg-mcp/` 只放行这两个）；克隆时先 `mv` 掉内层 `.git`，否则会被当作 gitlink。
 
 [Project Knowledge Summary]
 - Date: 2026-11-20
@@ -115,7 +115,7 @@ This file records user instructions, preferences, and teachings for reference in
 - Instructions:
   - ClawHub 技能可直接用 HTTP 下载，无需安装 openclaw：`curl -L "https://clawhub.ai/api/v1/download?slug=<slug>&ownerHandle=<owner>[&version=<ver>]" -o x.zip`，解压到 `.opencode/skills/<slug>/`。
   - 技能元数据查询：`https://clawhub.ai/api/v1/skills/<slug>`；搜索：`https://clawhub.ai/api/v1/search?q=<kw>`。
-  - `shan-shui-inf`、`svg-mcp` 这类非技能项目放在 `arts/`、`tools/`（已 gitignore）；svg-mcp 需要 Python>=3.12 与 uv，当前环境为 Python 3.11 且无 uv。
+  - `shan-shui-inf`、`svg-mcp` 放在 `arts/`、`tools/` 并已提交入库；svg-mcp 需要 Python>=3.12 与 uv（用 `uv python install 3.12`，见 2026-11-29 条目）。
   - 绘图类技能依赖 `numpy`、`Pillow`，环境重置后需重新执行 `pip3 install --break-system-packages numpy pillow`。
 
 [Project Knowledge Summary]

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    # main plus the dev integration line (dev releases gate on this CI).
+    branches:
+      - main
+      - dev
+  pull_request:
+
+jobs:
+  check:
+    # Explicit name: the check-run context is what branch protection matches on, and
+    # the bare job id "check" collides with the vendored-drift job of the same name.
+    name: lint, types, tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      # On Linux there are no wheels for pycairo/PyGObject (pulled in transitively by inkex),
+      # so they build from source and need the C headers below. lxml may also build from source.
+      - name: System build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential python3-dev pkg-config \
+            libxml2-dev libxslt1-dev \
+            libglib2.0-dev libgirepository-2.0-dev gir1.2-girepository-2.0 \
+            libcairo2-dev \
+            fonts-dejavu-core
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install (with dev extras)
+        run: uv sync --extra dev
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Format check (ruff)
+        run: uv run ruff format --check .
+
+      - name: Types (mypy)
+        run: uv run mypy src
+
+      - name: Tests (pytest)
+        # resvg renders in-process via resvg-py; the CLI smoke test auto-skips if absent.
+        run: uv run pytest -q

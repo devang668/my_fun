@@ -1,0 +1,53 @@
+name: Vendored drift
+
+# The sharedserver resolver under plugins/claude/bin/ is a byte-identical copy of the
+# one in georgeharker/sharedserver. There is no way to share it — marketplace symlinks
+# do not cross repos, plugin dependencies control installation but not hook order, and
+# OpenCode has no dependency mechanism at all.
+#
+# A copy is fine. An UNDETECTED copy is not: that is how the shared bump-version.sh
+# silently diverged across four repos and had the same fix applied three times. This
+# job re-runs the sync and fails if anything changed.
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+  # Upstream can move without anything changing here, so also check on a schedule —
+  # otherwise a drifted copy stays green until someone happens to touch the repo.
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  check:
+    # See ci.yml: the check-run name is the branch-protection context, so it must be
+    # distinct from the "check" job id used there.
+    name: vendored drift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Re-sync vendored files
+        run: scripts/sync-vendored.sh
+
+      - name: Check for vendored drift (stamp-only lag warns, code drift fails)
+        run: |
+          changed="$(git diff --name-only)"
+          if [ -z "$changed" ]; then
+            echo "vendored files match upstream $(cat plugins/.sharedserver-version)"
+            exit 0
+          fi
+          # Only the version stamp moved: the vendored CODE is byte-identical, upstream
+          # just cut a release that did not touch the resolver. Not drift worth failing
+          # on — warn so the stamp is refreshed on a future commit, but pass.
+          if [ "$changed" = "plugins/.sharedserver-version" ]; then
+            echo "::warning::vendored code is byte-identical to upstream; only the .sharedserver-version stamp lags. Run scripts/sync-vendored.sh and commit to refresh it."
+            git --no-pager diff plugins/.sharedserver-version
+            exit 0
+          fi
+          # Real drift: the vendored code itself differs from upstream.
+          echo "::error::vendored code is out of date — run scripts/sync-vendored.sh and commit"
+          git --no-pager diff --stat
+          git --no-pager diff
+          exit 1

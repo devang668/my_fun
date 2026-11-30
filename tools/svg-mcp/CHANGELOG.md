@@ -1,0 +1,203 @@
+# Changelog
+
+All notable changes to svg-mcp and its plugins (Claude Code, OpenCode, Pi), which are
+released together under one version. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [0.11.2] - 2026-11-24
+
+### Fixed
+- `GET /health` exists: it answers `{"status": "ok"}` without authentication. The README and
+  the bearer middleware already treated it as an open route, but nothing served it (404).
+
+### Added
+- README: running svg-mcp in a container, including why inkex needs a compiler on Linux
+  (PyGObject; lxml < 6 has no Python 3.14 wheels) and a two-stage Python 3.13 build.
+
+## [0.11.1] - 2026-11-24
+
+### Added
+- `preview_public_url`: where browsers reach the live preview behind a reverse proxy
+  (e.g. `https://host.example/svg/`). `start_preview` hands out links under it; a path
+  prefix is honoured on every route, page request, login redirect, login form and cookie
+  path, whether or not the proxy strips it; and its host counts as this machine's name.
+
+## [0.11.0] - 2026-11-23
+
+### Changed
+- **Breaking:** every tool that touches session state needs a `session_id` from
+  `create_session`, on every client and transport. Stdio and handshake-era HTTP clients no
+  longer get documents tied to their connection implicitly; a call without a `session_id` is
+  rejected with guidance. A session created over a handshake-era HTTP connection still
+  belongs to that connection: only it can use the id, and the session ends when it
+  disconnects. Over stdio the process is the isolation (one client per server).
+- **Breaking:** there is no active document. Every tool that acts on a document takes a
+  required `document_id`. `set_active_document` is removed, and `import_svg`'s `into_active`
+  is replaced by `document_id` (replace that document's content).
+- **Breaking:** resources are scoped to the session by a token (a hash of the session id):
+  `svg://<token>/documents`, `svg://<token>/<document_id>/svg` and `/render`. Tools return
+  them (`create_document` and `import_svg` give `resources`; `list_documents` and
+  `current_context` give `index`). A session owned by its connection only reads from it.
+- **Breaking:** the live preview has one page per document, `/<token>/<document_id>/`, and an
+  index at `/<token>/`. `start_preview` takes a `document_id` and returns that page's `url` plus
+  the `index`. A page stays on its document.
+- Ending a session (`end_session`, disconnect, idle reaping) also drops its live-preview
+  snapshot, so its pages stop serving the drawing. `set_preview_backdrop` needs a session.
+  The preview `index` URL carries a login ticket like the document URL, and the index page
+  hides the drawing controls. Preview watchers of unknown tokens leave no state behind.
+- The widget's resource URI is shared by every session, so it is now sent only on the
+  caller's own stream, not the listen bus.
+- `session_id` is a required, non-null argument in every session-state tool's schema, so
+  clients see it as mandatory. The `X-Svg-Mcp-Session` header is removed (nothing used it).
+  Tools that touch no session state (`list_fonts`, `render_svg`, `render_backends`,
+  `export_formats`, `measure_text`) no longer take a `session_id`.
+- The live preview answers an unknown or ended token, an unknown document's data and an
+  unsupported export format with one identical 404, so existing tokens and documents can't
+  be told apart from made-up ones. A page whose session ended shows "session ended".
+- A call still running when its session ends can no longer bring the session back: it is
+  refused instead of recreating the documents, and it can't republish the preview.
+- Refused resource reads (unknown token, ended session, a session owned by another
+  connection, a document that isn't open) all give the same error and never list
+  documents.
+- `start_preview` no longer takes a `host`: the preview binds to the configured
+  `preview_host` (loopback by default), so the model can't choose the exposure.
+- Style keys are documented as the CSS property names (`stroke-width`, `font-size`), the
+  only spelling the published schema accepts. The instructions used to list the snake_case
+  field names, which schema-validating clients such as mcp-combiner reject.
+- `list_documents` returns `{document_ids, index}`; `current_context` returns the session and
+  its open documents, without an outline.
+
+### Fixed
+- `set_document_metadata` never worked: inkex 1.4.1 exposes the metadata fields as
+  read-only properties, so every field failed. svg-mcp now writes Inkscape's RDF block itself,
+  and `title` also sets the root `<title>` that browsers and screen readers use.
+
+## [0.10.7] - 2026-11-09
+
+### Added
+- `CHANGELOG.md`, shipped in the Pi package so Pi lists what changed after an update.
+
+### Changed
+- The README's configuration example keeps settings for one server (`transport`, `port`,
+  `[web_auth]`) out of the shared `~/.config/svg-mcp/config.toml`, in a separate file that
+  server's launch selects with `$SVG_MCP_CONFIG`. Every launch reads the shared file,
+  including the stdio servers MCP clients start themselves.
+- When the config file turns the web login on and no password is set, the startup error
+  names the file and explains why other launches fail.
+
+## [0.10.6] - 2026-11-08
+
+### Security
+- A request counts as "this machine" (and skips the preview login) only when its `Host`
+  header also names this machine: `localhost`, one of its addresses, its tailnet name, or
+  the preview's bind host. A DNS-rebinding page that points its own domain at `127.0.0.1`
+  now gets the login.
+
+### Fixed
+- The refresh of this machine's addresses never started, so only loopback counted as
+  local and LAN or tailnet browsers were asked to log in even with `exempt_local` on.
+
+## [0.10.5] - 2026-11-08
+
+### Added
+- A TOML config file: `~/.config/svg-mcp/config.toml` (or `$SVG_MCP_CONFIG`). Every
+  setting can go there; `web_auth` is a `[web_auth]` table. CLI flags and env vars still
+  override it. Unknown keys stop startup instead of being ignored.
+- Transport, host, port, shutdown grace and the preview's settings are now ordinary
+  settings, so the config file can set them.
+
+### Fixed
+- A raw `password` inside the `web_auth` block was never hashed, so password mode failed
+  to start with it.
+- The 0.10.4 package included a stray editor backup of `webauth.py`.
+
+### Changed
+- The README documents env vars as `SVG_MCP_` plus the setting name, with JSON for
+  `web_auth`; the double-underscore form still works but is no longer documented.
+- Documented the tunnel caveat: an `ssh -L` or `socat` tunnel, `tailscale serve --tcp`, or
+  any forwarder that drops `X-Forwarded-For` makes every browser look local. Set
+  `exempt_local: false` behind one.
+
+## [0.10.4] - 2026-11-08
+
+### Changed
+- The web login code now mirrors mcp-combiner's, so a fix in one can be copied to the
+  other. Login rate limiting counts per address and overall, and an expired ticket never
+  signs a browser in.
+- New `web_auth.ticket_uses` setting (default 1).
+
+## [0.10.3] - 2026-11-08
+
+### Changed
+- This machine's addresses (interfaces and tailnet) are looked up again every minute, so
+  a roaming laptop stays recognised. Until the first lookup, only loopback counts.
+- A browser connecting from loopback counts as this machine again, matching mcp-combiner.
+
+## [0.10.2] - 2026-11-08
+
+### Security
+- Login hardening: a cap on logins in flight per address and overall, at most two
+  password checks at once, one-time tickets, logout by POST only, and stricter checks on
+  the signing-key file.
+
+## [0.10.1] - 2026-11-08
+
+### Added
+- Optional browser login for the live preview (`web_auth`), compatible with toucan and
+  mcp-combiner: one password, session cookies, and sign-in tickets on the URLs
+  `start_preview` hands out.
+- `SVG_MCP_WEB_PASSWORD`: give the password raw and svg-mcp hashes it at startup.
+- `svg-mcp hash-password` prints a hash for `web_auth.password_hash`.
+
+## [0.10.0] - 2026-11-03
+
+### Added
+- Support for 2026-era stateless MCP sessions: `create_session` and `end_session`, with
+  the session owned by the connection that created it.
+- `subscriptions/listen`, so document changes reach clients between tool calls.
+
+### Changed
+- Idle HTTP sessions now expire after 24 hours instead of never.
+
+## [0.10.0-dev.2] - 2026-11-03
+
+### Changed
+- Session guidance in the server instructions for chats behind mcp-combiner.
+
+## [0.10.0-dev.1] - 2026-11-02
+
+### Added
+- `subscriptions/listen` (2026 era).
+
+## [0.10.0-dev.0] - 2026-11-02
+
+### Added
+- Minted session ids for 2026-era stateless clients.
+
+### Changed
+- Idle HTTP sessions expire after 24 hours.
+
+## [0.9.0] - 2026-11-01
+
+### Changed
+- **Breaking:** requires fastmcp 4 and mcp 2 (`fastmcp>=4.1.5,<5`).
+
+### Fixed
+- Exports no longer try to fsync a directory on Windows.
+
+[0.11.2]: https://github.com/georgeharker/svg-mcp/compare/v0.11.1...v0.11.2
+[0.11.1]: https://github.com/georgeharker/svg-mcp/compare/v0.11.0...v0.11.1
+[0.11.0]: https://github.com/georgeharker/svg-mcp/compare/v0.10.7...v0.11.0
+[0.10.7]: https://github.com/georgeharker/svg-mcp/compare/v0.10.6...v0.10.7
+[0.10.6]: https://github.com/georgeharker/svg-mcp/compare/v0.10.5...v0.10.6
+[0.10.5]: https://github.com/georgeharker/svg-mcp/compare/v0.10.4...v0.10.5
+[0.10.4]: https://github.com/georgeharker/svg-mcp/compare/v0.10.3...v0.10.4
+[0.10.3]: https://github.com/georgeharker/svg-mcp/compare/v0.10.2...v0.10.3
+[0.10.2]: https://github.com/georgeharker/svg-mcp/compare/v0.10.1...v0.10.2
+[0.10.1]: https://github.com/georgeharker/svg-mcp/compare/v0.10.0...v0.10.1
+[0.10.0]: https://github.com/georgeharker/svg-mcp/compare/v0.9.0...v0.10.0
+[0.10.0-dev.2]: https://github.com/georgeharker/svg-mcp/compare/v0.10.0-dev.1...v0.10.0-dev.2
+[0.10.0-dev.1]: https://github.com/georgeharker/svg-mcp/compare/v0.10.0-dev.0...v0.10.0-dev.1
+[0.10.0-dev.0]: https://github.com/georgeharker/svg-mcp/compare/v0.9.0...v0.10.0-dev.0
+[0.9.0]: https://github.com/georgeharker/svg-mcp/compare/v0.8.2...v0.9.0

@@ -2,5 +2,7 @@
 .monkeycode-tmp-files/
 __pycache__/
 *.pyc
-arts/
-tools/
+arts/*
+!arts/shan-shui-inf/
+tools/*
+!tools/svg-mcp/

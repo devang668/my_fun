@@ -1,0 +1,692 @@
+/* The bundled reference theme — the look a document gets when nobody has chosen one.
+ *
+ * Read this as the worked example of how a theme is written: tokens in :root, one rule per
+ * hook, a doc comment on every rule (a comment opening with a double star documents the rule
+ * that follows it, and that text is what `list_styles` shows the agent).
+ *
+ * There are deliberately NO bare category rules here for .shape, .text, .connector or .image.
+ * A theme that paints every rect in every document would make `add_rect` mean something the
+ * caller never asked for, so this one styles only what was NAMED: a role. Plain primitives
+ * render exactly as they would with no theme at all.
+ *
+ * `.chart` is the single exception, and it earns it: a chart facade is never a primitive
+ * somebody drew by hand, and an unstyled one is an unreadable pile of black marks. Serving
+ * that category is the difference between a themeless document getting a chart and getting a
+ * mess, so the category is served and says so in theme.toml.
+ */
+
+:root {
+  /* --- ground --------------------------------------------------------- */
+
+  /* The page behind everything. Diagram facades paint the canvas with it. */
+  --canvas: #ffffff;
+
+  /* --- surfaces: node fills, ordered by how much weight the node carries --- */
+  --surface: #f7f8f9;
+  --surface-raised: #eceef1;
+  --surface-sunken: #e2e5e9;
+  /* Slightly warm, for the one node that asks a question. */
+  --surface-warm: #f6efe4;
+  /* Pale yellow, the sticky note everybody already recognises. */
+  --surface-note: #fdf6d3;
+
+  /* --- callout surfaces: the four statuses a note can be instead of neutral ---
+   * Each is a wash plus an accent stroke of the same hue, so the CARD stays quiet enough to read
+   * text on and the EDGE carries the signal. Hue is doing real work here (unlike the node kinds,
+   * which separate by value so they survive greyscale) because a status has no natural ordering
+   * to encode in lightness — but every one of them is still darker in stroke than in fill, so a
+   * greyscale print keeps the card/edge relationship even where it loses which status it is. */
+  --surface-info: #e6f0fb;
+  --stroke-info: #3f7cc0;
+  --surface-warning: #fbf0dc;
+  --stroke-warning: #b8862b;
+  --surface-success: #e6f4e9;
+  --stroke-success: #3f8f52;
+  --surface-danger: #fbeaea;
+  --stroke-danger: #c04a4a;
+
+  /* --- ink ------------------------------------------------------------ */
+  --ink: #1a1d21;
+  --ink-muted: #6b7280;
+  --stroke: #9aa3ad;
+  --stroke-strong: #5b6672;
+
+  /* --- line weights --------------------------------------------------- */
+  --stroke-width: 1.5;
+  --stroke-width-hairline: 1;
+
+  /* --- dash patterns: what tells one edge kind from another ----------- */
+  --dash-control: 4 2;
+  --dash-dependency: 1 3;
+  --dash-external: 6 3;
+
+  /* --- type ----------------------------------------------------------- */
+  --font: sans-serif;
+  /* Bare family names only — the renderer matches them against installed fonts. */
+  --font-mono: Meslo LG S DZ, monospace;
+  --size-title: 18px;
+  --size-subtitle: 14px;
+  --size-label: 12px;
+  --size-caption: 10px;
+
+  /* --- geometry: what the diagram facades will lay out with ----------- */
+  --pad-node: 12;
+  --pad-container: 16;
+  --gap-node: 24;
+  --gap-rank: 48;
+  /* The main-axis gap `layout_diagram` leaves between one rank and the next. Wider than
+   * --gap-rank because a laid-out rank has to host the routed edges crossing between them. */
+  --gap-layer: 90;
+  --radius: 6;
+  --radius-pill: 999;
+  /* The air a table cell leaves on each side of its text. Its own token rather than --pad-node
+   * because a table's rhythm is horizontal and repeated: padding cells by a node's 12 would make
+   * a five-column table half again as wide as the numbers actually in it. */
+  --pad-cell: 8;
+
+  /* --- routing: how far an edge leaves a node before it turns --------- */
+  --edge-stub: 12;
+  --edge-radius: 8;
+  /* How far apart two edges are pulled where they would otherwise run down the same lane. Small
+   * on purpose: enough that a reader counts two lines rather than one, not so much that a fanned
+   * corridor stops reading as one route. */
+  --edge-separation: 4;
+
+  /* The clear air a callout leaves between the node it annotates and its own card — wide enough
+   * that the leader reads as a line rather than as a join. */
+  --callout-gap: 40;
+
+  /* --- charts --------------------------------------------------------- */
+
+  /* The categorical series palette, in the order a chart hands it out. Adapted from Paul
+   * Tol's qualitative "bright" set (personal.sron.nl/~pault) — eight hues chosen to stay
+   * distinguishable for the common colour-vision deficiencies AND to separate in lightness,
+   * so a printed or greyscaled chart does not collapse into one grey. Muted enough to sit
+   * next to the diagram surfaces without shouting over them. Do not reorder: series 1 is what
+   * a single-series chart and every sparkline gets, so it has to be the safest of the eight. */
+  --series-1: #4477aa;
+  --series-2: #ee6677;
+  --series-3: #228833;
+  --series-4: #ccbb44;
+  --series-5: #66ccee;
+  --series-6: #aa3377;
+  --series-7: #bbbbbb;
+  --series-8: #44aa99;
+
+  /* Gridlines: lighter than --stroke, because a grid is a ruler and not a mark. */
+  --chart-grid: #dde1e6;
+  /* The donut's hole, as a fraction of its outer radius. A ratio, so it carries no unit. */
+  --donut-hole: 0.6;
+
+  /* The chart's type sizes and its breathing room. These are read TWICE — the rules below set
+   * the text with them, and the facade MEASURES its margins with them — which is the whole
+   * point of their being tokens: a theme that wants 16px tick labels changes one number and the
+   * plot indents to match, instead of getting labels clipped by margins cut for 10px. They carry
+   * their unit because `font-size: var(--chart-tick-size)` has to be a valid declaration; the
+   * facade strips the `px` back off when it measures. */
+  --chart-tick-size: 10px;
+  --chart-axis-label-size: 11px;
+  --chart-title-size: 13px;
+  --chart-gap: 8px;
+  /* The numbers written ON the data, and the labels on reference lines. A shade under the ticks:
+   * a value label sits inside the plot, where it has to stay out of the data's way. */
+  --chart-value-label-size: 10px;
+  --chart-reference-label-size: 10px;
+  /* The KPI in a donut's hole, and its caption. The one place a chart sets type big. */
+  --chart-donut-center-size: 20px;
+  --chart-donut-subtext-size: 10px;
+}
+
+/* --- diagram node kinds ------------------------------------------------
+ *
+ * One class per kind in [kinds]. The manifest says which primitive a facade should draw;
+ * these rules say how it is painted. Differentiation is by value and weight, not hue, so the
+ * set still reads correctly in greyscale and for colour-blind viewers.
+ */
+
+/** A service: something that runs. The default box, raised off the page. */
+.service {
+  fill: var(--surface-raised);
+  stroke: var(--stroke-strong);
+  stroke-width: var(--stroke-width);
+}
+
+/** A datastore: something that remembers. Sunken, heavier than a service. */
+.datastore {
+  fill: var(--surface-sunken);
+  stroke: var(--stroke-strong);
+  stroke-width: var(--stroke-width);
+}
+
+/** A queue: something in transit. Lightest fill, lightest stroke. */
+.queue {
+  fill: var(--surface);
+  stroke: var(--stroke);
+  stroke-width: var(--stroke-width);
+}
+
+/** An external system: outside the boundary, so it is drawn as an outline on the canvas. */
+.external {
+  fill: var(--canvas);
+  stroke: var(--stroke);
+  stroke-width: var(--stroke-width);
+  stroke-dasharray: var(--dash-external);
+}
+
+/** A decision: the one node that asks a question, warmed slightly to stand out. */
+.decision {
+  fill: var(--surface-warm);
+  stroke: var(--stroke-strong);
+  stroke-width: var(--stroke-width);
+}
+
+/** A note: commentary, not mechanism. A pale sticky with a hairline edge. */
+.note {
+  fill: var(--surface-note);
+  stroke: var(--stroke);
+  stroke-width: var(--stroke-width-hairline);
+}
+
+/* --- edge kinds --------------------------------------------------------
+ *
+ * All three set `fill: none` — a connector primitive is a stroked line, and an inherited fill
+ * on an open path is the classic way a diagram grows unexplained blobs.
+ */
+
+/** A data edge: something flows along it. Solid, the baseline weight. */
+.data {
+  fill: none;
+  stroke: var(--stroke-strong);
+  stroke-width: var(--stroke-width);
+}
+
+/** A control edge: something is invoked or triggered. Dashed. */
+.control {
+  fill: none;
+  stroke: var(--stroke-strong);
+  stroke-width: var(--stroke-width);
+  stroke-dasharray: var(--dash-control);
+}
+
+/** A dependency edge: a relationship, not a flow. Finely dotted and lighter. */
+.dependency {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-width: var(--stroke-width-hairline);
+  stroke-dasharray: var(--dash-dependency);
+}
+
+/* --- container kinds ---------------------------------------------------
+ *
+ * A container is scenery: it is drawn BEHIND its members, so it has to read as ground rather
+ * than as another box. All three tint with `--ink` at a low `fill-opacity` instead of a fixed
+ * grey, which is what lets the dark variant invert them for free — ink over canvas is a wash
+ * either way round, where a hard-coded near-white would go opaque on a dark ground.
+ */
+
+/** A cluster: "these belong together". The lightest possible wash, dashed to read as annotation. */
+.cluster {
+  fill: var(--ink);
+  fill-opacity: 0.03;
+  stroke: var(--stroke);
+  stroke-width: var(--stroke-width-hairline);
+  stroke-dasharray: var(--dash-external);
+}
+
+/** A zone: a region of the picture (a network, an environment). Solid tint, no border at all. */
+.zone {
+  fill: var(--ink);
+  fill-opacity: 0.05;
+  stroke: none;
+}
+
+/** A swimlane: who owns this band of the diagram. Tinted and outlined, the firmest of the three. */
+.swimlane {
+  fill: var(--ink);
+  fill-opacity: 0.04;
+  stroke: var(--stroke-strong);
+  stroke-width: var(--stroke-width-hairline);
+}
+
+/* --- facade labels -----------------------------------------------------
+ *
+ * A diagram facade is a <g> that carries the kind class, so the node's own fill and stroke
+ * INHERIT into the label inside it. These part rules are what stop a label being painted in its
+ * box's fill and outlined in its box's stroke; being parts, they sort after every role rule and
+ * so win the tie. `font-family` is set here too, so the size a facade MEASURES a label at is the
+ * size it is drawn at.
+ */
+
+/** The label inside a diagram node — one rule for every kind, since a label is a label. */
+.service text, .datastore text, .queue text, .external text, .decision text, .note text {
+  fill: var(--ink);
+  stroke: none;
+  font-family: var(--font);
+  font-size: 12px;
+}
+
+/** The label riding on an edge: smaller and muted, because it annotates rather than names. */
+.data text, .control text, .dependency text {
+  fill: var(--ink-muted);
+  stroke: none;
+  font-family: var(--font);
+  font-size: 10px;
+}
+
+/** A container's corner label: it names the grouping, so it stays quieter than the nodes in it.
+ * `fill-opacity` is restored to 1 here — the container tints its BOX by making the ink nearly
+ * transparent, and that inherits into the text unless the part rule takes it back. */
+.cluster text, .zone text, .swimlane text {
+  fill: var(--ink-muted);
+  fill-opacity: 1;
+  stroke: none;
+  font-family: var(--font);
+  font-size: 11px;
+}
+
+/* --- annotation: legends and callouts ----------------------------------
+ *
+ * A legend is a card of swatches, and every swatch wears the REAL class of the kind it stands
+ * for — so there is nothing to write here for them: `.service` paints the service chip and
+ * `.data` paints the data line, exactly as they paint the diagram. All the legend needs of its
+ * own is a ground to sit the swatches on.
+ *
+ * A callout is the same card idea with words in it, and `note` is deliberately shared with the
+ * diagram node kind: commentary is commentary, whether it is a box in the flow or a card pointing
+ * at one. The four status kinds below are the alternatives to neutral.
+ */
+
+/** A legend: the key to the picture. Canvas ground with a hairline edge, so it reads as a panel
+ * laid over the drawing rather than as another node in it. */
+.legend {
+  fill: var(--canvas);
+  stroke: var(--stroke);
+  stroke-width: var(--stroke-width-hairline);
+}
+
+/** A legend's own type — its title and one line per entry. The swatches beside them carry their
+ * own classes, so this rule reaches only the words. */
+.legend text {
+  fill: var(--ink);
+  stroke: none;
+  fill-opacity: 1;
+  font-family: var(--font);
+  font-size: 11px;
+}
+
+/** An informational callout: a fact worth knowing. Pale blue, with the accent doing the signalling. */
+.info {
+  fill: var(--surface-info);
+  stroke: var(--stroke-info);
+  stroke-width: var(--stroke-width);
+}
+
+/** A warning callout: something to watch. Pale amber. */
+.warning {
+  fill: var(--surface-warning);
+  stroke: var(--stroke-warning);
+  stroke-width: var(--stroke-width);
+}
+
+/** A success callout: something that holds. Pale green. */
+.success {
+  fill: var(--surface-success);
+  stroke: var(--stroke-success);
+  stroke-width: var(--stroke-width);
+}
+
+/** A danger callout: something that bites. Pale red. */
+.danger {
+  fill: var(--surface-danger);
+  stroke: var(--stroke-danger);
+  stroke-width: var(--stroke-width);
+}
+
+/** The wrapped text inside a callout card. This is a PART class rather than a `.note text`
+ * descendant rule on purpose: `.note` is shared with the diagram note kind, and a descendant rule
+ * would resize every note node's label as a side effect of adding callouts. */
+.callout-text {
+  fill: var(--ink);
+  fill-opacity: 1;
+  stroke: none;
+  font-family: var(--font);
+  font-size: 11px;
+}
+
+/** The line from a callout's card to what it points at, and the dot it lands on. Ink at 55% —
+ * as a stroke-opacity and a fill-opacity rather than an rgba(), so the palette stays one token
+ * per colour and the dark variant inverts it for free. A leader is a gesture, not a connection:
+ * it should be visible when looked for and invisible when not. */
+.leader {
+  stroke: var(--ink);
+  stroke-opacity: 0.55;
+  stroke-width: var(--stroke-width-hairline);
+  fill: var(--ink);
+  fill-opacity: 0.55;
+}
+
+/* --- callout cards -----------------------------------------------------
+ *
+ * A card is a callout without a leader, so it takes the same five kind classes on its GROUP and
+ * its box is painted by them exactly as a callout's card is. What it adds is an accent bar down
+ * its left edge and a title above its body — three part classes, because all three have to say
+ * something the kind rule cannot: the accent turns the kind's STROKE colour into a fill, and the
+ * two text rules undo the box's fill and stroke the way every other part rule here does.
+ */
+
+/** The accent bar down a card's left edge — the 4px that makes a card read as a card before a
+ * word of it is read. On its own it takes the neutral stroke, which is what a kind no theme gives
+ * an accent to falls back to: a custom kind gets a bar rather than a hole in its edge. */
+.card-accent {
+  fill: var(--stroke);
+  stroke: none;
+}
+
+/** A note card's accent: neutral by design, the same as no accent at all — a note is the kind
+ * that carries no status, and giving it a colour would invent one. */
+.note .card-accent { fill: var(--stroke); }
+/** An info card's accent — the card's own border colour, as a fill. */
+.info .card-accent { fill: var(--stroke-info); }
+/** A warning card's accent. */
+.warning .card-accent { fill: var(--stroke-warning); }
+/** A success card's accent. */
+.success .card-accent { fill: var(--stroke-success); }
+/** A danger card's accent. */
+.danger .card-accent { fill: var(--stroke-danger); }
+
+/** A card's title: what the card is about. Set apart from the body by weight rather than by
+ * colour or size, because the card's wash has already set the whole thing apart from the page. */
+.card-title {
+  fill: var(--ink);
+  fill-opacity: 1;
+  stroke: none;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/** A card's body — the same size as the text in a leader-callout, because it is the same
+ * sentence with a title over it. */
+.card-body {
+  fill: var(--ink);
+  fill-opacity: 1;
+  stroke: none;
+  font-family: var(--font);
+  font-size: 11px;
+}
+
+/* --- tables ------------------------------------------------------------
+ *
+ * A table is a panel of data laid over the drawing, so it is grounded like a legend rather than
+ * filled like a node. Everything that separates one row from another is a WASH of `--ink` at a
+ * low opacity instead of a grey: the wash inverts for free in the dark variant, where a fixed
+ * near-white row stripe would go opaque and hide the table it is meant to organise.
+ */
+
+/** A table: the group every row is drawn inside, and the panel behind them. Canvas ground with a
+ * hairline edge — the border rect inside inherits both, exactly as a legend's card does. */
+.table {
+  fill: var(--canvas);
+  stroke: var(--stroke);
+  stroke-width: var(--stroke-width-hairline);
+}
+
+/** The band behind the header row. Twice the stripe's wash, so the header outranks the zebra it
+ * sits above without needing a border of its own. */
+.table-header {
+  fill: var(--ink);
+  fill-opacity: 0.06;
+  stroke: none;
+}
+
+/** Every other body row. 3% is about the lightest tint that survives an 8-bit render — enough to
+ * carry the eye across a wide row, not enough to read as data. */
+.table-stripe {
+  fill: var(--ink);
+  fill-opacity: 0.03;
+  stroke: none;
+}
+
+/** The rule under the header: the one line that says "above here is what the columns ARE". */
+.table-rule {
+  stroke: var(--ink);
+  stroke-width: var(--stroke-width-hairline);
+  fill: none;
+}
+
+/** A header cell's text. Told apart from the body by WEIGHT, not size, so both sit on one
+ * rhythm; a part class rather than a `.table text` descendant rule precisely because the header
+ * and the body have to differ (the same reason `.callout-text` is a part class). */
+.table-header-text {
+  fill: var(--ink);
+  fill-opacity: 1;
+  stroke: none;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/** A body cell's text. */
+.table-cell {
+  fill: var(--ink);
+  fill-opacity: 1;
+  stroke: none;
+  font-family: var(--font);
+  font-size: 11px;
+}
+
+/* --- text roles --------------------------------------------------------
+ *
+ * A four-step size ramp plus one monospace role. Size and weight carry the hierarchy; only
+ * the caption changes colour, because muting is what "secondary" actually means here.
+ */
+
+/** A title: the name of the whole picture, or of a section of it. */
+.title {
+  fill: var(--ink);
+  font-family: var(--font);
+  font-size: var(--size-title);
+  font-weight: bold;
+}
+
+/** A subtitle: a qualifier under a title. Same ink, less shout. */
+.subtitle {
+  fill: var(--ink);
+  font-family: var(--font);
+  font-size: var(--size-subtitle);
+  font-weight: 600;
+}
+
+/** A label: the text on or beside a node. The body size of a diagram. */
+.label {
+  fill: var(--ink);
+  font-family: var(--font);
+  font-size: var(--size-label);
+}
+
+/** A caption: a footnote, a unit, a source. Muted so it recedes. */
+.caption {
+  fill: var(--ink-muted);
+  font-family: var(--font);
+  font-size: var(--size-caption);
+}
+
+/** Code: an identifier, a path, a snippet. Monospace at label size. */
+.code {
+  fill: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--size-label);
+}
+
+/* --- charts ------------------------------------------------------------
+ *
+ * The one category this theme serves outright (see the header). `.chart` is worn by the facade
+ * GROUP, so everything inside it inherits the type; the part rules below then say what each
+ * piece of the plot is. Every `.series-N` sets BOTH fill and stroke to the same token — a bar
+ * and a donut wedge are fills, a line is a stroke, and one class has to serve both without the
+ * facade having to know which kind it is drawing.
+ */
+
+/** A chart facade: the group every plot is built inside. Sets the type the whole plot reads in. */
+.chart {
+  font-family: var(--font);
+}
+
+/** Bars: axis-aligned rectangles and a rectangular grid, so nothing here wants antialiasing —
+ * snapping the edges to the pixel grid is what stops a 1px gridline rendering as two grey ones
+ * and a bar's edge as a soft smear. It is a per-kind call: the round marks of the other plots
+ * would look ragged under the same rule. */
+.chart--bar {
+  shape-rendering: crispEdges;
+}
+
+/** A sparkline: a bare trend line with no frame, drawn a little heavier so it survives at 32px. */
+.chart--sparkline {
+  stroke-width: var(--stroke-width);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/** The two axis lines. Ink, hairline — the frame of the plot, not part of the data. */
+.axis {
+  stroke: var(--ink);
+  stroke-width: var(--stroke-width-hairline);
+  fill: none;
+}
+
+/** A horizontal gridline at a tick. Light enough to read behind the data, never in front. */
+.gridline {
+  stroke: var(--chart-grid);
+  stroke-width: var(--stroke-width-hairline);
+  fill: none;
+}
+
+/** A tick mark: the short rule OUTSIDE the plot that says where a tick actually falls. Drawn in
+ * the axis's own ink, because a tick mark is part of the ruler and not part of the grid — the
+ * gridline crossing the plot at the same value is the lighter half of the same statement. */
+.tick {
+  stroke: var(--ink);
+  stroke-width: var(--stroke-width-hairline);
+  fill: none;
+}
+
+/** A MINOR tick mark: the subdivision between two majors, drawn at half the major's length. It
+ * wears `.tick` as well, so it is the same ink by default — the length is what tells the two
+ * apart, because a minor tick is the same ruler at a finer reading and not a different statement.
+ * Lightened here so a dense subdivision does not out-weigh the numbers it sits under. */
+.tick-minor {
+  stroke-opacity: 0.55;
+}
+
+/** A gridline at a MINOR tick. Fainter than the major grid it subdivides — it has to be readable
+ * as spacing without ever competing with the line that carries a label. */
+.gridline-minor {
+  stroke-opacity: 0.5;
+}
+
+/** The dashed rule joining one waterfall bar's end to the next one's start: what says the bars
+ * are one running total rather than five unrelated floats. Dashed and faint, like a reference
+ * line, because it is scenery the bars are read along and not a quantity of its own. */
+.waterfall-connector {
+  stroke: var(--ink);
+  stroke-opacity: 0.45;
+  stroke-width: var(--stroke-width-hairline);
+  stroke-dasharray: 3 2;
+  fill: none;
+}
+
+/** A tick label: the number on the y axis, the category on the x. Small and muted. */
+.tick-label {
+  fill: var(--ink-muted);
+  stroke: none;
+  font-family: var(--font);
+  font-size: var(--chart-tick-size);
+}
+
+/** An axis title: what the axis MEASURES. One step up from the ticks it names. */
+.axis-label {
+  fill: var(--ink-muted);
+  stroke: none;
+  font-family: var(--font);
+  font-size: var(--chart-axis-label-size);
+}
+
+/** A chart's title, centered above its plot. The one piece of a chart set in full ink. */
+.chart-title {
+  fill: var(--ink);
+  stroke: none;
+  font-family: var(--font);
+  font-size: var(--chart-title-size);
+  font-weight: 600;
+}
+
+/** A value written on the data: a bar's number at its end, a point's above its mark, a donut
+ * slice's outside the ring. Full ink rather than the ticks' muted grey — it IS the datum, where
+ * a tick is only the ruler beside it — but a size down, because it sits among the marks. */
+.value-label {
+  fill: var(--ink);
+  stroke: none;
+  font-family: var(--font);
+  font-size: var(--chart-value-label-size);
+}
+
+/** A reference line: a threshold, a target, last year's number. Dashed and half-strength, so it
+ * reads as a statement ABOUT the data rather than as another series in it. */
+.reference {
+  stroke: var(--ink);
+  stroke-opacity: 0.6;
+  stroke-width: 1px;
+  stroke-dasharray: 4 3;
+  fill: none;
+}
+
+/** A reference BAND — the same statement with a width to it (a tolerance, a target range). It
+ * comes after `.reference` deliberately: a band wears both classes, and this is the half that
+ * turns the dashed rule into a wash. */
+.reference-band {
+  fill: var(--ink);
+  fill-opacity: 0.08;
+  stroke: none;
+}
+
+/** What a reference line is called, right-aligned at the end of it. */
+.reference-label {
+  fill: var(--ink-muted);
+  stroke: none;
+  font-family: var(--font);
+  font-size: var(--chart-reference-label-size);
+}
+
+/** The number in a donut's hole — the KPI the ring is there to break down. */
+.donut-center {
+  fill: var(--ink);
+  stroke: none;
+  font-family: var(--font);
+  font-size: var(--chart-donut-center-size);
+  font-weight: 600;
+}
+
+/** The caption under it: what the number is OF. */
+.donut-subtext {
+  fill: var(--ink-muted);
+  stroke: none;
+  font-family: var(--font);
+  font-size: var(--chart-donut-subtext-size);
+}
+
+/** Series 1 — the house first colour: single-series bars, lines, and every sparkline. */
+.series-1 { fill: var(--series-1); stroke: var(--series-1); }
+/** Series 2. */
+.series-2 { fill: var(--series-2); stroke: var(--series-2); }
+/** Series 3. */
+.series-3 { fill: var(--series-3); stroke: var(--series-3); }
+/** Series 4. */
+.series-4 { fill: var(--series-4); stroke: var(--series-4); }
+/** Series 5. */
+.series-5 { fill: var(--series-5); stroke: var(--series-5); }
+/** Series 6. */
+.series-6 { fill: var(--series-6); stroke: var(--series-6); }
+/** Series 7. */
+.series-7 { fill: var(--series-7); stroke: var(--series-7); }
+/** Series 8 — the last before the palette repeats. Past eight, re-think the chart. */
+.series-8 { fill: var(--series-8); stroke: var(--series-8); }
