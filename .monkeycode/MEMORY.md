@@ -126,3 +126,13 @@ This file records user instructions, preferences, and teachings for reference in
   - uv 已通过 `pip3 install --break-system-packages uv` 全局安装到 `/usr/local/bin/uv`；Python 3.12.16 由 `uv python install 3.12` 提供。
   - svg-mcp 环境在 `/workspace/tools/svg-mcp/.venv`（Python 3.12），运行：`.venv/bin/svg-mcp --transport streamable-http --host 127.0.0.1 --port 7731`，健康检查 `GET /health`。
   - Debian 12 的 glib 版本过低，`uv sync --frozen` 会因 pygobject 3.56 构建失败；改用逐个安装依赖 + `uv pip install --no-deps inkex==1.4.1` + `uv pip install --no-deps -e .`，经测试 import 与 MCP initialize 均正常。
+
+[Project Knowledge Summary]
+- Date: 2026-11-30
+- Context: 用户要求"每一次改动都 commit 并推送"，由 Agent 落地为钩子 + 文件监视器
+- Category: Workflow & Collaboration
+- Instructions:
+  - 推送层：`sh scripts/install-git-hooks.sh` 设定 `core.hooksPath=.githooks`；`.githooks/post-commit` 在每次提交后自动 fetch → pull --rebase --autostash → push，日志 `.git/auto-sync.log`。环境重置后必须重跑该脚本。
+  - 提交层：`python3 scripts/autocommit.py` 常驻轮询 `git status`（5 秒），改动静置 10 秒后自动 `git add -A` + commit，日志 `.git/autocommit.log`；遇到冲突或 rebase/merge/index.lock 时跳过并等待人工处理。
+  - 监视器需用 background terminal 常驻运行，不要用 `&` 或 `nohup` 脱离管理；需要停用时用终端 ID 关闭。
+  - 用户明确选择"全部改动直接提交"，不做大文件或敏感内容的过滤。
