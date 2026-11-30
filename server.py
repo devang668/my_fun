@@ -72,6 +72,22 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             json_response(self, 401, {"error": "用户名或密码错误"})
             return
+        if self.path == "/api/feedback":
+            payload = self._read_json() or {}
+            text = (payload.get("text") or "").strip()
+            if not text or len(text) > 2000:
+                json_response(self, 400, {"error": "反馈内容为空或过长"})
+                return
+            target = os.path.join(ROOT, "renders", "feedback.md")
+            stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+            try:
+                with open(target, "a", encoding="utf-8") as handle:
+                    handle.write("- **%s** — %s\n" % (stamp, text.replace("\n", " ")))
+            except OSError as exc:
+                json_response(self, 500, {"error": "写入失败: %s" % exc})
+                return
+            json_response(self, 200, {"ok": True})
+            return
         if self.path == "/api/logout":
             header = self.headers.get("Authorization") or ""
             TOKENS.discard(header[7:].strip())
@@ -110,6 +126,19 @@ class Handler(SimpleHTTPRequestHandler):
         return default
 
     def do_GET(self):
+        if self.path.startswith("/api/feedback"):
+            items = []
+            target = os.path.join(ROOT, "renders", "feedback.md")
+            if os.path.isfile(target):
+                with open(target, encoding="utf-8") as handle:
+                    for line in handle:
+                        line = line.strip()
+                        if line.startswith("- **"):
+                            body = line[4:].rsplit("** — ", 1)
+                            if len(body) == 2:
+                                items.append({"time": body[0], "text": body[1]})
+            json_response(self, 200, {"items": items})
+            return
         if self.path.startswith("/api/version"):
             rel = self._query_path("ielts/notes.md")
             full = self._target_path(rel, READABLE_FILES)

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>海边沙滩 · 程序化渲染</title>
+<style>
+  :root { --ink:#1c2430; --muted:#6b7686; --line:#e3e8ee; --accent:#0a7ea4; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:var(--ink); background:#f4f6f9; }
+  .wrap { max-width:1100px; margin:0 auto; padding:32px 20px 60px; }
+  header h1 { margin:0 0 6px; font-size:26px; }
+  header p { margin:0; color:var(--muted); font-size:14px; line-height:1.6; }
+  .meta { margin-top:10px; font-size:12px; color:var(--muted); }
+  .meta span { background:#eef1f5; border:1px solid var(--line); border-radius:4px; padding:2px 8px; margin-right:6px; display:inline-block; }
+  .frame { margin-top:20px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; box-shadow:0 1px 4px rgba(20,30,50,.06); }
+  .frame img { display:block; width:100%; height:auto; border-radius:6px; }
+  .bar { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-top:14px; }
+  button { cursor:pointer; border:none; border-radius:6px; font-size:14px; padding:10px 18px; }
+  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-primary:hover { background:#086a8a; }
+  .btn-ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .btn-ghost:hover { background:#f0f4f8; }
+  .status { font-size:13px; color:var(--muted); }
+  .status.ok { color:#1a7f37; }
+  .status.err { color:#c0392b; }
+  section.fb { margin-top:28px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px; }
+  section.fb h2 { margin:0 0 10px; font-size:18px; }
+  section.fb textarea { width:100%; min-height:110px; padding:10px; border:1px solid var(--line); border-radius:6px; font:inherit; font-size:14px; resize:vertical; }
+  section.fb textarea:focus { outline:2px solid #bcdcea; border-color:var(--accent); }
+  .hint { color:var(--muted); font-size:12px; margin-top:8px; }
+  #fbList { margin-top:16px; font-size:13px; color:var(--muted); }
+  #fbList li { margin-bottom:6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>海边沙滩 · 程序化渲染</h1>
+    <p>真实地形（大加那利岛 Maspalomas 海岸）+ 物理天空与海水渲染，由 procedural-realism 技能纯代码生成，无 AI 生图模型。</p>
+    <div class="meta">
+      <span>2400 × 800</span><span>sun az 205° el 20°</span><span>waves 2.4</span><span>commit efd2813</span>
+    </div>
+  </header>
+
+  <div class="frame">
+    <img src="/renders/beach_final.png" alt="海边沙滩渲染图">
+    <div class="bar">
+      <a id="dl" href="/renders/beach_final.png" download="beach_final.png"><button class="btn-primary">下载图片</button></a>
+      <button class="btn-ghost" id="viewFull">查看原图（新标签页）</button>
+      <span class="status" id="dlStatus"></span>
+    </div>
+  </div>
+
+  <section class="fb">
+    <h2>反馈</h2>
+    <textarea id="fbText" placeholder="例如：海面太平静，希望浪花更多 / 光线再暖一点 / 构图偏左……"></textarea>
+    <div class="bar">
+      <button class="btn-primary" id="fbSend">提交反馈</button>
+      <span class="status" id="fbStatus"></span>
+    </div>
+    <p class="hint">反馈会直接保存到仓库 renders/feedback.md，我能看到并据此调整渲染参数。</p>
+    <div id="fbList"></div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// 下载：fetch 拿 blob，避免浏览器直接打开图片
+$('dl').addEventListener('click', e => {
+  e.preventDefault();
+  const st = $('dlStatus');
+  fetch('/renders/beach_final.png').then(r => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.blob();
+  }).then(b => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = 'beach_final.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    st.textContent = '已开始下载 ✓'; st.className = 'status ok';
+  }).catch(err => {
+    st.textContent = '下载失败：' + err.message; st.className = 'status err';
+  });
+});
+
+$('viewFull').addEventListener('click', () => window.open('/renders/beach_final.png', '_blank'));
+
+function esc(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function loadFeedback() {
+  fetch('/api/feedback').then(r => r.json()).then(d => {
+    const list = $('fbList');
+    if (!d.items || !d.items.length) { list.textContent = '暂无反馈记录'; return; }
+    list.innerHTML = '<ul>' + d.items.slice(-10).reverse().map(i =>
+      '<li>' + esc(i.time) + ' — ' + esc(i.text) + '</li>').join('') + '</ul>';
+  }).catch(() => {});
+}
+
+$('fbSend').addEventListener('click', () => {
+  const text = $('fbText').value.trim();
+  const st = $('fbStatus');
+  if (!text) { st.textContent = '请先输入反馈内容'; st.className = 'status err'; return; }
+  st.textContent = '提交中…'; st.className = 'status';
+  fetch('/api/feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text })
+  }).then(r => r.json().then(d => ({ ok: r.ok, d }))).then(({ ok, d }) => {
+    if (!ok) throw new Error(d.error || '提交失败');
+    st.textContent = '已提交 ✓ 作者会看到这条反馈'; st.className = 'status ok';
+    $('fbText').value = '';
+    loadFeedback();
+  }).catch(err => {
+    st.textContent = '提交失败：' + err.message; st.className = 'status err';
+  });
+});
+
+loadFeedback();
+</script>
+</body>
+</html>
