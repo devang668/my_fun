@@ -39,14 +39,14 @@
     <h1>海边沙滩 · 程序化渲染</h1>
     <p>真实地形（大加那利岛 Maspalomas 海岸）+ 物理天空与海水渲染，由 procedural-realism 技能纯代码生成，无 AI 生图模型。</p>
     <div class="meta">
-      <span>2400 × 800</span><span>sun az 205° el 20°</span><span>waves 2.4</span><span>commit efd2813</span>
+      <span>2000 × 1500 (4:3)</span><span>sun az 205° el 20°</span><span>waves 2.4</span>
     </div>
   </header>
 
   <div class="frame">
-    <img src="/renders/beach_final.png" alt="海边沙滩渲染图">
+    <img src="/renders/beach_final_43.png" alt="海边沙滩渲染图">
     <div class="bar">
-      <a id="dl" href="/renders/beach_final.png" download="beach_final.png"><button class="btn-primary">下载图片</button></a>
+      <a id="dl" href="/renders/beach_final_43.png" download="beach_final_43.png"><button class="btn-primary">下载图片</button></a>
       <button class="btn-ghost" id="viewFull">查看原图（新标签页）</button>
       <span class="status" id="dlStatus"></span>
     </div>
@@ -71,7 +71,7 @@ const $ = id => document.getElementById(id);
 $('dl').addEventListener('click', e => {
   e.preventDefault();
   const st = $('dlStatus');
-  fetch('/renders/beach_final.png').then(r => {
+  fetch('/renders/beach_final_43.png').then(r => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.blob();
   }).then(b => {
@@ -86,7 +86,7 @@ $('dl').addEventListener('click', e => {
   });
 });
 
-$('viewFull').addEventListener('click', () => window.open('/renders/beach_final.png', '_blank'));
+$('viewFull').addEventListener('click', () => window.open('/renders/beach_final_43.png', '_blank'));
 
 function esc(s) {
   return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
