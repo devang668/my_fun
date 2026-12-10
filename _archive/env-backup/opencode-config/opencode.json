@@ -1,0 +1,40 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "snapshot": false,
+  "agent": {
+    "title": {
+      "disable": true
+    }
+  },
+  "provider": {
+    "monkeycode-ai": {
+      "npm": "@ai-sdk/anthropic",
+      "name": "monkeycode-ai",
+      "options": {
+        "baseURL": "https://proxy.monkeycode-ai.com/v1"
+      },
+      "models": {
+        "monkeycode-basic/deepseek-flash": {
+          "name": "monkeycode-basic/deepseek-flash",
+          "attachment": true,
+          "modalities": {
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
+          "limit": {"context": 200000, "output": 32000}
+        }
+      }
+    }
+  },
+  "model": "monkeycode-ai/monkeycode-basic/deepseek-flash",
+  "disabled_providers": ["openai", "opencode"],
+  "instructions": ["/root/.codingmatrix/project-tpl/.ai-ready/rules/*.md"],
+  "permission": {
+    "doom_loop": "allow",
+    "external_directory": { "*": "allow" },
+    "read": { "*.env": "allow", "*.env.*": "allow" }
+  },
+  "skills": {
+    "paths": ["/root/.codingmatrix/project-tpl/.ai-ready/skills/"]
+  }
+}
